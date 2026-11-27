@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
+import statistics
 import json
 import math
 import sys
@@ -55,8 +57,21 @@ MODELS = [
     ("Spectraformer", "Spectraformer", "Attention", "Convolutions + attention", "Convolutional feature extraction combined with Transformer blocks for spectral regression.", "models/Spectraformer.py", "assets/Spectraformer.py", "Chen, Zhou & Ren (2024), Spectraformer: deep learning model for grain spectral qualitative analysis based on transformer structure, RSC Advances 14, 8053–8066.", "https://doi.org/10.1039/D3RA07708J"),
     ("SpectraTr", "SpectraTr", "Attention", "Spectra as patches", "A vision-Transformer-style architecture with patching adjusted to each dataset’s spectral length.", "models/SpectraTr.py", "assets/SpectraTr.py", "Fu et al. (2022), SpectraTr: A novel deep learning model for qualitative analysis of drug spectroscopy based on transformer structure, Journal of Innovative Optical Health Sciences 15, 2250021.", "https://doi.org/10.1142/S1793545822500213"),
     ("TabPFN35", "TabPFN-3.5", "Foundation", "Pretrained tabular regressor", "Frozen pretrained weights use the full training set as context. Ten seeds vary its internal ensemble; no epoch selection or CV is performed. Free model available from PriorLabs.", "benchmark_tabpfn.py", "https://github.com/PriorLabs/TabPFN/blob/main/src/tabpfn/regressor.py", "Hollmann et al. (2025), Accurate predictions on small data with a tabular foundation model, Nature 637, 319–326.", "https://doi.org/10.1038/s41586-024-08328-6"),
+    ('TabICLv2', 'TabICLv2', 'Foundation', 'Open pretrained tabular regressor', 'Frozen TabICLv2 regression weights use the full training set as context. Ten seeds vary an eight-member ensemble; no CV, fine-tuning or epoch selection is performed.', 'benchmark_tabicl.py', 'https://github.com/soda-inria/tabicl/blob/main/src/tabicl/_sklearn/regressor.py', 'Qu, Holzmüller, Varoquaux & Le Morvan (2026), TabICLv2: A better, faster, scalable, and open tabular foundation model. arXiv:2602.11139.', 'https://arxiv.org/abs/2602.11139'),
+    ('Causilo15', 'Causilo 1.5', 'Foundation', 'Pretrained tabular regressor', 'Frozen Causilo 1.5 regression weights use the full training context. Ten seeds vary an eight-member ensemble, with no CV, fine-tuning or epoch selection.', 'benchmark_causilo.py', 'https://github.com/nums-ai/causilo/blob/main/src/causilo/estimators.py', 'Cho, Jeong, Lee, Lee & Yoo (2026), Causilo Technical Report. arXiv:2609.22866.', 'https://arxiv.org/abs/2609.22866'),
     ("PLSRegression", "PLS regression", "Classical", "The optimized chemometric reference", "Five-fold training-set CV jointly selects one of nine spectral preprocessings and 1–20 latent variables before a final fit on the full training split. Using Scikit-Learn implementation.", "pls_baseline.py", "https://github.com/scikit-learn/scikit-learn/blob/main/sklearn/cross_decomposition/_pls.py", "Wold, Sjöström & Eriksson (2001), PLS-regression: a basic tool of chemometrics, Chemometrics and Intelligent Laboratory Systems 58, 109–130.", "https://doi.org/10.1016/S0169-7439(01)00155-1"),
 ]
+
+
+def configure_benchmark_root(path):
+    """Select a source checkout without embedding machine-specific locations."""
+    global ROOT
+    candidate = Path(path).expanduser().resolve()
+    if not (candidate / "src/data_loading.py").is_file() or not (candidate / "datasets").is_dir():
+        raise ValueError("Benchmark root must contain src/data_loading.py and datasets/")
+    ROOT = candidate
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
 
 
 def utc_now():
@@ -80,11 +95,46 @@ def stable_csv(path):
     return list(csv.DictReader(text.splitlines()))
 
 
+def foundation_ready(model_id, dataset_ids):
+    """Publish this additional baseline only after all 300 runs are verified."""
+    folder = ROOT / "results" / model_id
+    verification = json.loads((folder / "verification.json").read_text())
+    progress = json.loads((folder / "progress.json").read_text())
+    protocol_raw = (folder / "protocol.json").read_bytes()
+    protocol = json.loads(protocol_raw)
+    if (verification.get("status") != "passed" or verification.get("datasets") != len(dataset_ids)
+            or verification.get("runs") != 10 * len(dataset_ids)
+            or progress.get("status") != "complete"
+            or set(progress.get("completed_datasets", [])) != set(dataset_ids)
+            or protocol.get("runs") != 10 or protocol.get("base_seed") != 12345
+            or protocol.get("model") != {"TabICLv2": "TabICLRegressor", "Causilo15": "CausiloRegressor"}[model_id]
+            or verification.get("protocol_sha256") != hashlib.sha256(protocol_raw).hexdigest()):
+        raise ValueError(f"awaiting complete, verified ten-seed {model_id} results")
+
+    if model_id == "Causilo15":
+        artifacts = verification.get("artifacts_sha256", {})
+        for name in dataset_ids:
+            for suffix in ("metrics.csv", "runs.csv"):
+                path = folder / f"{name}_{suffix}"
+                if artifacts.get(path.name) != hashlib.sha256(path.read_bytes()).hexdigest():
+                    raise ValueError("verified result artifacts differ")
+
+
+def tabicl_ready(dataset_ids):
+    foundation_ready("TabICLv2", dataset_ids)
+
+
 def collect_results(dataset_ids):
     rows, warnings = [], []
     for model_id, *_ in MODELS:
         if model_id == "PLSRegression":
             continue
+        if model_id in ("TabICLv2", "Causilo15"):
+            try:
+                foundation_ready(model_id, dataset_ids)
+            except (OSError, ValueError, KeyError, TypeError) as exc:
+                warnings.append(f"{model_id}: {exc}")
+                continue
         for dataset_id in dataset_ids:
             path = ROOT / "results" / model_id / f"{dataset_id}_metrics.csv"
             if not path.exists():
@@ -98,7 +148,7 @@ def collect_results(dataset_ids):
                 if rmse is None or rmse < 0 or r2 is None:
                     raise ValueError("missing test measurements")
                 runs = 10
-                if model_id == "TabPFN35":
+                if model_id in ("TabPFN35", "TabICLv2", "Causilo15"):
                     protocol_path = path.with_name(f"{dataset_id}_protocol.json")
                     run_path = path.with_name(f"{dataset_id}_runs.csv")
                     if not protocol_path.exists() or not run_path.exists():
@@ -108,6 +158,17 @@ def collect_results(dataset_ids):
                     run_rows = stable_csv(run_path)
                     if len(run_rows) != runs:
                         raise ValueError("final runs are incomplete")
+                    if model_id in ("TabICLv2", "Causilo15"):
+                        if runs != 10 or [int(r["seed"]) for r in run_rows] != list(range(12345, 12355)):
+                            raise ValueError("expected ten seeds 12345–12354")
+                        for metric, mean_key, sd_key in (("test_rmse", "test_rmse_mean", "test_rmse_std"),
+                                                         ("test_R2", "test_R2_mean", "test_R2_std")):
+                            values = [numeric(r[metric]) for r in run_rows]
+                            if any(v is None for v in values):
+                                raise ValueError("non-finite seeded measurement")
+                            if (not math.isclose(statistics.mean(values), float(row[mean_key]), rel_tol=1e-10, abs_tol=1e-12)
+                                    or not math.isclose(statistics.stdev(values), float(row[sd_key]), rel_tol=1e-10, abs_tol=1e-12)):
+                                raise ValueError("aggregate metrics disagree with seeded results")
                 rows.append({
                     "dataset": dataset_id, "model": model_id,
                     "rmse": rmse, "rmseStd": numeric(row.get("test_rmse_std")),
@@ -115,9 +176,9 @@ def collect_results(dataset_ids):
                     "seconds": numeric(row.get("avg_wall_time_s")), "runs": runs,
                     "source": path.relative_to(ROOT).as_posix(),
                 })
-            except (OSError, ValueError, KeyError) as exc:
+            except (OSError, ValueError, KeyError, TypeError) as exc:
                 warnings.append(f"{model_id} / {dataset_id}: {exc}")
-    path = ROOT / "pls_baseline_benchmark.cvs"
+    path = ROOT / "pls_baseline_benchmark.csv"
     try:
         for row in stable_csv(path):
             if row["dataset"] not in dataset_ids:
@@ -172,11 +233,11 @@ def build_snapshot():
                         "citation": m[7], "paperHref": m[8]} for m in MODELS],
             "results": rows, "hero": hero, "warnings": warnings,
             "provenance": {
-                "measurements": "Per-dataset results/<model>/*_metrics.csv; PLS from pls_baseline_benchmark.cvs",
+                "measurements": "Per-dataset results/<model>/*_metrics.csv; PLS from pls_baseline_benchmark.csv",
                 "population": "30 task configurations. Mango tasks 22–25 use seed-42 80/20 splits of inferred fruit groups (equal DM within each season). Some tasks share samples, targets or instruments.",
                 "uncertainty": "Sample standard deviation across final seeded runs, not a confidence interval. PLS is one fit.",
                 "ranking": "Mean of 100 × (M − rank)/(M − 1), with average ties, on shared datasets only.",
-                "time": "Comparative wall time measured on a common Windows 11 workstation (Intel Core i9-13900K and NVIDIA GeForce RTX 2080 Ti, WSL2, TensorFlow 2.20). DL records each final fit plus train/test prediction; TabPFN-3.5 records fit plus test prediction; PLS records its five-fold joint preprocessing and latent-variable optimization.",
+                "time": "Recorded workloads differ: DL measures each final fit plus train/test prediction; TabPFN-3.5, TabICLv2 and Causilo 1.5 measure fit plus test prediction, including cached checkpoint loading and internal preprocessing, excluding first downloads. Causilo also excludes the synthetic warm-up. PLS measures its five-fold joint preprocessing and latent-variable search. Software versions and execution settings differ across runs; these are not controlled cross-device or cross-version speed comparisons.",
             }}
 
 
@@ -195,5 +256,11 @@ def export_snapshot():
 
 
 if __name__ == "__main__":
-    argparse.ArgumentParser(description=__doc__).parse_args()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--benchmark-root", type=Path, help="Benchmark checkout containing datasets and saved results")
+    args = parser.parse_args()
+    try:
+        configure_benchmark_root(args.benchmark_root if args.benchmark_root else ROOT)
+    except ValueError as exc:
+        parser.error(str(exc) + "; select it with --benchmark-root")
     export_snapshot()

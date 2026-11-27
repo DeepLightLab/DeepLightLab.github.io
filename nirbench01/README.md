@@ -5,21 +5,29 @@ navy/aqua palette, logo, Space Grotesk headings and Sora typography.
 
 ## Open the page
 
-From the benchmark folder, start the local preview:
+From this dashboard directory, preview the included static snapshot:
 
 ```bash
-/home/dario/yes/envs/py3.13/bin/python -B website/serve.py
+python serve.py
 ```
 
 Open **http://127.0.0.1:8765/**. Use `--port 8766` if that port is occupied.
-The server binds to localhost and reads the benchmark outputs. It never starts
-training or modifies the original datasets, model results, or report. Its only
-generated files are `website/data.js` and `website/data.json` at startup.
+The server binds to localhost. Without a benchmark checkout, it serves the saved
+snapshot without generating files or importing model packages.
 
-The browser checks the local `/api/results` endpoint every 30 seconds while
-visible. The Refresh button also requests a current snapshot. Completed
-TabPFN-3.5 datasets become available after their metrics, run records and protocol
-file exist. A partially written or invalid result is omitted with a notice.
+For live results, point it to a benchmark checkout containing the prepared
+datasets and completed result files:
+
+```bash
+python serve.py --benchmark-root BENCHMARK_REPOSITORY
+```
+
+Replace `BENCHMARK_REPOSITORY` with the checkout directory. In live mode the
+browser requests `/api/results` every 30 seconds while visible, and the Refresh
+button requests the current snapshot. The helper never trains models or changes
+datasets or model results; it only regenerates `data.js` and `data.json`.
+TabICLv2 and Causilo are withheld until their complete ten-seed results are
+verified. Invalid or partially written results are omitted with a notice.
 
 You can also open `index.html` directly from disk. It uses the included snapshot
 and does not refresh from the benchmark folders. Charts and controls work offline;
@@ -27,15 +35,15 @@ Google Fonts are optional and fall back to installed sans-serif fonts.
 
 ## Refresh a portable copy
 
-After new results finish, run:
+After new results finish, run from this dashboard directory:
 
 ```bash
-/home/dario/yes/envs/py3.13/bin/python -B website/build_data.py
+python build_data.py --benchmark-root BENCHMARK_REPOSITORY
 ```
 
 This uses `src/data_loading.py` to measure the actual cleaned train/test sizes,
-and reads per-dataset metric CSVs plus `pls_baseline_benchmark.cvs`. It does not
-rely on the potentially older global ranking CSV. No TensorFlow or TabPFN-3.5 model
+and reads per-dataset metric CSVs plus `pls_baseline_benchmark.csv`. It does not
+rely on the potentially older global ranking CSV. No neural-network or foundation-model package
 is imported by the exporter or web server.
 
 To place the page on the lab website, copy `index.html`, `styles.css`, `app.js`,
@@ -46,35 +54,34 @@ The Python files are only needed for local export and preview.
 
 ## Content and comparison rules
 
-- **Results:** 15-model ranking with PLS and TabPFN-3.5 enabled by default, controls to exclude either baseline,
+- **Results:** 17-model ranking with PLS, TabPFN-3.5, TabICLv2 and Causilo 1.5 enabled by default, controls to exclude each baseline,
   domain filters, per-dataset RMSE/R² plots with run standard deviations,
   a complete RMSE matrix, and CSV/JSON downloads.
 - **Datasets:** all 30 configurations, material/target/domain labels and cleaned
   train/test/channel counts; search and domain filters.
 - **Protocol:** shared fixed splits, DL epoch selection, joint PLS preprocessing
-  and latent-variable selection, and TabPFN-3.5's ten seeded evaluations without CV.
-- **Models:** all 15 implementations with family filters, linked Python source,
-  and original-paper citations where the architecture is paper-derived. TabPFN-3.5
+  and latent-variable selection, and the three foundation models' ten seeded evaluations without CV.
+- **Models:** all 17 methods with family filters, linked Python source,
+  and original-paper citations where the architecture is paper-derived. The foundation models
   and PLS link to their upstream package source; the three NIRBENCH 1D-CNN
   baselines are identified as repository designs.
 - **Sources:** updated PDF, downloadable snapshot, and source paths carried with
-  each result. The PDF is copied from `Report/report.pdf` after compilation.
+  each result. The PDF is copied from `preliminary_report/benchmark-report.pdf` after compilation.
 
-The default ranking includes all 13 DL architectures plus PLS and TabPFN-3.5. For a selected
+The default ranking includes all 13 DL architectures plus PLS, TabPFN-3.5, TabICLv2 and Causilo 1.5. For a selected
 model set and domain, every ranked model uses the **same intersection of completed
 datasets**. Ranks are calculated within each dataset from mean test RMSE; ties get
 average ranks. Scores are `100 × (M − rank)/(M − 1)`, averaged across those datasets.
-Excluding PLS or TabPFN-3.5 changes M and therefore the scores.
+Excluding any baseline changes M and therefore the scores.
 
 The page does not average raw RMSE across targets with different units. Dataset
 plots and the matrix use original target units. Whiskers are ±1 sample standard
 deviation across final runs, not confidence intervals. PLS has one final fit and
 no recorded run variability. Its displayed time covers the five-fold joint
-search over nine preprocessing variants and 1–20 latent variables; DL and
-TabPFN-3.5 uses its recorded final-evaluation timings. All runtimes were measured
-locally on the Apollo workstation with a 13th Gen Intel Core i9-13900K CPU and
-an NVIDIA GeForce RTX 2080 Ti GPU (11 GB), so the displayed values are
-comparative measurements of the benchmark protocols.
+search over nine preprocessing variants and 1–20 latent variables. DL and the
+foundation models use their recorded final-evaluation timings. Initial weight
+downloads and Causilo's synthetic warm-up are excluded. Workloads and software
+versions differ, so these times are not controlled speed comparisons.
 
 Dataset configurations can share underlying samples; counts are not a count of
 independent collections. Display labels are maintained in `build_data.py` while
@@ -89,10 +96,10 @@ The JSON download exports the currently displayed snapshot, including live updat
 
 - `index.html`, `styles.css`, `app.js`: presentation and interactions.
 - `build_data.py`: traceable snapshot export; stable reads during benchmark writes.
-- `serve.py`: optional localhost server with read-only live results.
+- `serve.py`: optional localhost static preview, or read-only live results with a benchmark checkout.
 - `data.js`, `data.json`: generated portable snapshot.
 - `assets/lab-logo.png`: copied from the lab's supplied website.
-- `assets/benchmark-report.pdf`: copied from the updated `Report/report.pdf`.
+- `assets/benchmark-report.pdf`: copied from the updated `preliminary_report/benchmark-report.pdf`.
 - `assets/*.py`: inspectable Python implementations linked from the model cards.
-- Model-card paper citations resolve through DOI links to the publishers; paper
-  PDFs are not included in the website assets.
+- Model cards link to source papers or technical reports and upstream implementations;
+  paper PDFs and model weights are not included in the website assets.

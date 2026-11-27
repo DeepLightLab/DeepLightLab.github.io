@@ -15,3 +15,6 @@
 
 /* Let the hero grid shrink to narrow viewport widths. */
 .hero-inner>*{min-width:0}
+
+/* Causilo baseline */
+.rank-row.foundation.causilo .rank-bar{background:#b55c20}.model-card.foundation.causilo{border-color:#d99b72}.model-card.foundation.causilo>.pill{background:#b55c20;border-color:#b55c20;color:#fff}
