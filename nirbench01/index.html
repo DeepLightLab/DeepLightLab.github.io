@@ -31,7 +31,7 @@
           <div class="eyebrow"><span class="status-dot"></span> NIRBENCH · Benchmark v0.1</div>
           <h1>Deep learning<br>for <em>NIR spectra</em></h1>
           <p class="hero-lead">NIRBENCH compares how well deep learning architectures designed for NIR spectral analysis generalize across different chemometric tasks. <b>Version 0.1 compares DL models out-of-the-box performance (no hyperparameter optimization)</b> with four baselines: a fully optimized PLS (preprocessing and LV), TabPFN-3.5, TabICLv2 and Causilo 1.5 foundation models. </p>
-          <div class="hero-actions"><a href="#results" class="button primary">Explore the benchmark <span aria-hidden="true">↗</span></a><a href="assets/benchmark-report.pdf" class="hero-link" target="_blank" rel="noopener">Read the summary report <span aria-hidden="true">↗</span></a></div>
+          <div class="hero-actions"><a href="#results" class="button primary">Explore the benchmark <span aria-hidden="true">↗</span></a><a href="assets/benchmark-report.pdf" class="hero-link" target="_blank" rel="noopener">Read the summary report <span aria-hidden="true">↗</span></a><a href="#citation" class="hero-link">Cite NIRBENCH-DL</a></div>
           <p class="hero-note">Fixed test sets. Training-only model selection. Repeated evaluation.</p>
         </div>
         <div class="spectra-panel">
@@ -102,6 +102,16 @@
 	<div class="resource-box"><a href="assets/benchmark-report.pdf" target="_blank" rel="noopener"><span>Updated benchmark report<small>PDF · DL, PLS, TabPFN, TabICL and Causilo results</small></span><span aria-hidden="true">↗</span></a><a href="data.json" download><span>Complete data snapshot<small>JSON · metrics, coverage and provenance</small></span><span aria-hidden="true">↓</span></a><button id="all-csv"><span>All available measurements<small>CSV · includes source filenames</small></span><span aria-hidden="true">↓</span></button></div>
 	-->
 	</section>
+
+    <section id="citation" class="section section-tint" aria-labelledby="citation-title">
+      <div class="wrap">
+        <h2 id="citation-title">Cite NIRBENCH-DL</h2>
+        <p>Passos, D. (2026). <cite>NIRBENCH-DL v0.1</cite> (Version 0.1) [Computer software]. Zenodo.
+          <a href="https://doi.org/10.5281/zenodo.24625774">https://doi.org/10.5281/zenodo.24625774</a></p>
+        <p>Citing NIRBENCH-DL does not replace citing the original sources of the datasets used.
+          See the <a href="https://github.com/DeepLightLab/NIRBENCH_DL_v0.1/blob/main/DATASETS.md">original dataset references</a>.</p>
+      </div>
+    </section>
   </main>
   <footer><div class="wrap footer-inner"><div class="brand"><img src="assets/lab-logo.png" alt=""><span>DeepLight Lab<small>Deep learning from deep light.<br><span>Physics Department · University of Algarve</span></small></span></div><div style="width: 80%; margin: 0 auto;"><p><span>Disclaimer: NIRBENCH v0.1 is research software under active development. It may contain bugs, incomplete features, implementation errors, or other inaccuracies. The neural-network models are local interpretations of architectures described in the cited publications and may differ from the original authors’ implementations.
   The software, model implementations, benchmark results, and predictions are provided “as is,” without warranties of correctness, reliability, fitness for a particular purpose, or suitability for commercial, industrial, clinical, regulatory, safety-critical, or other operational use.
