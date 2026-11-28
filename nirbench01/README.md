@@ -92,6 +92,12 @@ CSV export follows the current view: ranking exports include model set and share
 dataset IDs; detail/matrix exports include underlying rows and source paths.
 The JSON download exports the currently displayed snapshot, including live updates.
 
+## Dataset citations
+
+Citing NIRBENCH-DL does not replace citing the original sources of the datasets used.
+
+Cite the original publication or dataset record for each dataset used, as listed in [DATASETS.md](https://github.com/DeepLightLab/NIRBENCH_DL_v0.1/blob/main/DATASETS.md).
+
 ## Files
 
 - `index.html`, `styles.css`, `app.js`: presentation and interactions.
