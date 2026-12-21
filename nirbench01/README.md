@@ -1,4 +1,4 @@
-# NIRBENCH presentation
+# NIRBENCH-DL v0.1.1 dashboard
 
 A portable HTML/CSS/JavaScript presentation matching the DeepLight Lab site's
 navy/aqua palette, logo, Space Grotesk headings and Sora typography.
@@ -54,21 +54,21 @@ The Python files are only needed for local export and preview.
 
 ## Content and comparison rules
 
-- **Results:** 17-model ranking with PLS, TabPFN-3.5, TabICLv2 and Causilo 1.5 enabled by default, controls to exclude each baseline,
+- **Results:** 18-model ranking with PLS, TabPFN-3.5, TabICLv2 and Causilo 1.5 enabled by default, controls to exclude each baseline,
   domain filters, per-dataset RMSE/R² plots with run standard deviations,
   a complete RMSE matrix, and CSV/JSON downloads.
 - **Datasets:** all 30 configurations, material/target/domain labels and cleaned
   train/test/channel counts; search and domain filters.
 - **Protocol:** shared fixed splits, DL epoch selection, joint PLS preprocessing
   and latent-variable selection, and the three foundation models' ten seeded evaluations without CV.
-- **Models:** all 17 methods with family filters, linked Python source,
+- **Models:** all 18 methods with family filters, linked Python source,
   and original-paper citations where the architecture is paper-derived. The foundation models
   and PLS link to their upstream package source; the three NIRBENCH 1D-CNN
   baselines are identified as repository designs.
 - **Sources:** updated PDF, downloadable snapshot, and source paths carried with
   each result. The PDF is copied from `preliminary_report/benchmark-report.pdf` after compilation.
 
-The default ranking includes all 13 DL architectures plus PLS, TabPFN-3.5, TabICLv2 and Causilo 1.5. For a selected
+The default ranking includes all 14 DL architectures plus PLS, TabPFN-3.5, TabICLv2 and Causilo 1.5. For a selected
 model set and domain, every ranked model uses the **same intersection of completed
 datasets**. Ranks are calculated within each dataset from mean test RMSE; ties get
 average ranks. Scores are `100 × (M − rank)/(M − 1)`, averaged across those datasets.

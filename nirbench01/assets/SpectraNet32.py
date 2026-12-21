@@ -330,7 +330,7 @@ def build_spectranet32(
 #
 # Example compile suggestion (not enforced):
 #   model = build_spectranet32(input_dim=874)
-#   opt = keras.optimizers.Adam(learning_rate=1e-3, clipnorm=0.8)
+#   opt = keras.optimizers.Adam(learning_rate=1e-3, global_clipnorm=0.8)
 #   model.compile(optimizer=opt, loss="mse", metrics=[keras.metrics.RootMeanSquaredError()])
 #
 

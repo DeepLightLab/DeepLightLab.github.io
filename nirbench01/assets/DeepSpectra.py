@@ -2,7 +2,7 @@
 DeepSpectra Model Implementation
 
 This module contains the implementation of the DeepSpectra CNN model for spectral analysis,
-based on the architecture described in the paper "DeepSpectra: An end-to-end deep learning 
+based on the architecture described in the paper "DeepSpectra: An end-to-end deep learning
 approach for quantitative spectral analysis" (Analytica Chimica Acta 1058 (2019) 48-57).
 """
 
@@ -11,20 +11,37 @@ from tensorflow.keras.layers import Input, Conv1D, LeakyReLU, MaxPooling1D, conc
 from tensorflow.keras.models import Model
 from tensorflow.keras.regularizers import l2
 
-__all__ = ['deepspectra_model']
+__all__ = ['deepspectra_model', 'compile_deepspectra']
 
-def deepspectra_model(input_vector_dimension, 
-                        kernel_size_1, 
-                        kernel_size_2, 
-                        kernel_size_3,
-                        stride_1, 
-                        stride_2, 
-                        hidden_number, 
-                        dropout_rate,
-                        l2_regularization):
+# Zhang et al. (2019), Table 1, Corn column (doi:10.1016/j.aca.2019.01.002).
+# NIRBENCH supplies the spectrum length and selects the training duration by CV.
+
+
+def compile_deepspectra(model, _target_scaler, _y_fit):
+    """Compile a fresh model with the Corn learning rate and per-update decay."""
+    schedule = tf.keras.optimizers.schedules.InverseTimeDecay(
+        initial_learning_rate=0.01, decay_steps=1, decay_rate=0.001,
+    )
+    model.compile(
+        optimizer=tf.keras.optimizers.Adam(learning_rate=schedule),
+        loss="mse",
+        metrics=[tf.keras.metrics.RootMeanSquaredError(name="rmse")],
+    )
+
+
+def deepspectra_model(
+    input_vector_dimension,
+    kernel_size_1=7,
+    kernel_size_2=3,
+    kernel_size_3=5,
+    stride_1=3,
+    stride_2=2,
+    hidden_number=16,
+    dropout_rate=0.2,
+    l2_regularization=0.001,
+):
     """
-    Builds the DeepSpectra CNN model as described in the paper.
-    Analytica Chimica Acta 1058 (2019) 48-57. 
+    Build DeepSpectra with the paper's Corn hyperparameters by default.
     Implementation by: D.Passos (dmpassos@ualg.pt)
     Args:
         input_vector_dimension (int): The number of features in the input spectra.
@@ -38,13 +55,13 @@ def deepspectra_model(input_vector_dimension,
         l2_regularization (float): The L2 regularization factor.
 
     Returns:
-        tensorflow.keras.Model: The compiled Keras DeepSpectra model.
+        tensorflow.keras.Model: The uncompiled Keras DeepSpectra model.
     """
-    
-    # Define common layer parameters
-    kernel_initializer = tf.keras.initializers.HeNormal(seed=12345)
+
+    # Keras creates a fresh HeNormal per layer using the benchmark RNG.
+    kernel_initializer = "he_normal"
     kernel_regularizer = l2(l2_regularization)
-    
+
     # Input layer expects 3D tensor of shape (batch_size, steps, channels)
     # and channels=1.
     input_layer = Input(shape=(input_vector_dimension, 1))
@@ -121,15 +138,15 @@ def deepspectra_model(input_vector_dimension,
     inception_output = concatenate([tower_1, tower_2, tower_3, tower_4], axis=-1)
 
     # --- Fully Connected Stage ---
-    
+
     # Flatten layer
     flatten_layer = Flatten()(inception_output)
 
     # Batch Normalization and Dropout after Flatten
     bn1 = BatchNormalization()(flatten_layer)
     dropout1 = Dropout(dropout_rate)(bn1)
-   
-    
+
+
     # F1 Layer (Dense)
     f1 = Dense(units=hidden_number,
                kernel_initializer=kernel_initializer,
@@ -145,5 +162,18 @@ def deepspectra_model(input_vector_dimension,
 
     # Create and return the model
     model = Model(inputs=input_layer, outputs=output_layer, name='DeepSpectra')
-    
+
     return model
+
+
+# Paper and implementation notes
+#
+# Zhang et al., "DeepSpectra: An end-to-end deep learning approach for quantitative
+# spectral analysis", Analytica Chimica Acta 1058 (2019), 48-57.
+# https://doi.org/10.1016/j.aca.2019.01.002
+#
+# NIRBENCH uses the Corn settings from Table 1, including the initial learning
+# rate (0.01), decay (0.001), L2 penalty (0.001) and dropout (0.2). It uses
+# the shared batch size from benchmark.py and selects training duration by five-fold CV.
+# A separate TensorFlow/Keras experiment tuned these four hyperparameters to
+# reproduce the reported Corn protein RMSEP. The benchmark uses the published values.

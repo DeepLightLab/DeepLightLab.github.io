@@ -63,8 +63,11 @@ def inception_residual_module_1d(
         # Branch 1: C3
         b1 = conv_bn_elu(x, c3_filters, c3_kernel, stride, f"{name}_C3")
 
-        # Branch 2: C4
-        b2 = conv_bn_elu(x, c4_filters, c4_kernel, stride, f"{name}_C4")
+        # Figs. 3-4: max-pool before C4. Preserve length for the residual sum.
+        b2 = layers.MaxPooling1D(
+            pool_size=3, strides=1, padding="same", name=f"{name}_C4_pool"
+        )(x)
+        b2 = conv_bn_elu(b2, c4_filters, c4_kernel, stride, f"{name}_C4")
 
         # Branch 3: C5 (1x1) -> C6 (k)
         b3 = conv_bn_elu(x, c5_filters, c5_kernel, 1, f"{name}_C5")
@@ -194,7 +197,7 @@ def inception_resnet_1d_model(
     x = layers.Dense(f3_units, kernel_regularizer=reg, kernel_initializer="he_normal", name="F3")(x)
     x = layers.Activation("softplus", name="F3_softplus")(x)
 
-    # Output (regression): ALWAYS linear activation as requested
+    #Output (regression): linear activation
     outputs = layers.Dense(1, activation="linear", name="output")(x)
 
     model = Model(inputs=inputs, outputs=outputs, name=name)
@@ -202,7 +205,7 @@ def inception_resnet_1d_model(
 
 
 # =============================================================================
-# Paper hyperparameters / training setup (from Table 2 + Section 2.2 from the paper): 
+# Paper hyperparameters / training setup (from Table 2 + Section 2.2 from the paper):
 # =============================================================================
 #
 # Two task-specific configurations were used in the paper (Table 2):
@@ -216,6 +219,12 @@ def inception_resnet_1d_model(
 #   Kernel sizes (C1..C8):  [1, 3, 1, 1, 1, 5, 1, 7]
 #   Filters     (C1..C8):  [64, 256, 64, 64, 32, 64, 32, 64]
 #   Fully-connected (F1..F4): [256, 256, 256, 1]
+#
+# We use the ADF configuration. Note that the original model was implemented in
+# Matlab and that some of the details for full reproduction are missing. For example
+# we use a flatten layer between the conv block and the dense layers, that is not
+# explicitly depicted in the paper (although it appears in a patent filed by the
+# authors around the same time).
 #
 # Shared (both tasks):
 #   Stride: 1

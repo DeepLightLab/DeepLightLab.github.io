@@ -11,8 +11,8 @@ This file is an *importable* model-factory implementation for benchmarking:
 - Remaining args: architecture hyperparameters
 - Output: Dense(1, activation="linear") (regression)
 
-Consistency check vs authors' provided implementation:
-- The uploaded `IPA_architecture.py` defines:
+Reference implementation provided by the authors:
+- The original implementation defines:
   * a 3-Conv stem (first conv stride=2, kernel=3, no padding -> 'valid')
   * a 4-branch "Module_35x35" with only kernel sizes {1,3}, stride 2 reductions
   * HeNormal init + L2 regularization on conv weights
@@ -50,7 +50,7 @@ def _conv1d_lrelu(
     kernel_size: int,
     strides: int = 1,
     padding: str = "valid",
-    kernel_initializer: Optional[tf.keras.initializers.Initializer] = None,
+    kernel_initializer: Optional[Union[str, initializers.Initializer]] = None,
     kernel_regularizer: Optional[tf.keras.regularizers.Regularizer] = None,
     name: Optional[str] = None,
 ) -> tf.Tensor:
@@ -73,7 +73,7 @@ def _module_35x35(
     *,
     base_filters: int,
     padding: str,
-    kernel_initializer: tf.keras.initializers.Initializer,
+    kernel_initializer: Union[str, initializers.Initializer],
     kernel_regularizer: tf.keras.regularizers.Regularizer,
     concat_axis: int = 1,
     name: str = "module_35x35",
@@ -186,7 +186,7 @@ def ipa_model(
     # Regularization / init / dropout
     dropout_rate: float = 0.2,
     l2_regularization: float = 1e-3,
-    he_seed: int = 1,
+    he_seed: Optional[int] = None,
     # Convolution padding (paper: no padding -> 'valid')
     padding: str = "valid",
     name: str = "IPA",
@@ -209,8 +209,9 @@ def ipa_model(
         Dropout applied after Flatten, before final regressor.
     l2_regularization : float
         L2 applied to Conv1D weights (kernel_regularizer).
-    he_seed : int
-        Seed for HeNormal initializer.
+    he_seed : int, optional
+        By default each convolution draws a fresh HeNormal initialization
+        from the benchmark RNG. Set he_seed=1 to use a fixed initialization.
     padding : str
         Paper states convolutions use no padding => 'valid' (default).
     """
@@ -219,7 +220,8 @@ def ipa_model(
     if stem_n_convs < 1:
         raise ValueError("stem_n_convs must be >= 1.")
 
-    kernel_init = initializers.HeNormal(seed=he_seed)
+    # Passing the name lets Keras create an initializer for each layer.
+    kernel_init = "he_normal" if he_seed is None else initializers.HeNormal(seed=he_seed)
     kernel_reg = L2(l2_regularization)
 
     inputs = Input(shape=(input_vector_dimension, input_channels), name="input")
