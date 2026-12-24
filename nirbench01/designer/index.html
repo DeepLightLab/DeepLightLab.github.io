@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Draw a 1D neural network for NIR spectral regression, start from the NIRBENCH-DL models, and download it as a Keras file.">
+  <title>Model designer · NIRBENCH-DL</title>
+  <link rel="icon" href="../assets/lab-logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Sora:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../styles.css">
+  <script src="../data.js"></script>
+  <script defer src="./designer.js"></script>
+  <link rel="stylesheet" href="./designer.css">
+</head>
+<body>
+  <a class="skip" href="#root">Skip to the designer</a>
+  <header class="site-header">
+    <div class="nav-shell">
+      <a class="brand" href="https://deeplightlab.github.io/"><img src="../assets/lab-logo.png" alt=""><span>DeepLight <b>Lab</b><small>University of Algarve</small></span></a>
+      <button class="nav-toggle" aria-expanded="false" aria-controls="main-nav" aria-label="Toggle navigation" onclick="this.setAttribute('aria-expanded', String(document.getElementById('main-nav').classList.toggle('open')))">☰</button>
+      <nav id="main-nav" aria-label="Main navigation">
+        <a href="../index.html#datasets">Datasets</a><a href="../index.html#protocol">Protocol</a><a href="../index.html#models">Models</a><a href="index.html" aria-current="page">Model designer</a><a class="nav-cta" href="../index.html#results">Explore results <span aria-hidden="true">↗</span></a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <section class="designer-intro"><div class="wrap">
+      <div><p class="eyebrow">NIRBENCH · Model designer</p><h1>Draw a network for NIR spectra</h1></div>
+      <p>Create your own DL model architecture! Start from a blank model or any of the benchmark networks, set the input to your own spectra, and download the result as a Keras file. You can train and test on your own computer. You can benchmark it using the benchmark_newmodel.py available in the <a href="https://github.com/DeepLightLab/NIRBENCH_DL_v0.1#test-your-own-models" target="_blank" rel="noopener">benchmark instructions</a>.</p>
+    </div></section>
+    <div id="root"></div>
+    <noscript><p class="notice">Enable JavaScript to use the model designer.</p></noscript>
+  </main>
+  <footer><div class="wrap footer-inner designer-footer"><div class="brand"><img src="../assets/lab-logo.png" alt=""><span>DeepLight Lab<small>Physics Department · University of Algarve</small></span></div>
+    <p>The neural network designer is experimental and is adapted from <a href="https://github.com/Aryagm/blockdl" target="_blank" rel="noopener"><u>BlockDL</u></a> by Arya Manjaramkar under the <a href="LICENSE.md"><u>Mozilla Public License 2.0</u></a>. <a href="https://github.com/DeepLightLab/deeplightlab.github.io/tree/main/nirbench01/designer-src" target="_blank" rel="noopener"><u>Source code</u></a>.</p></div></footer>
+</body>
+</html>
